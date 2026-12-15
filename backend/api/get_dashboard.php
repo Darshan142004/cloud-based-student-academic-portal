@@ -119,6 +119,7 @@ $assignmentRows = epFetchAll(
      JOIN courses c ON a.course_id = c.course_id
      JOIN enrollments e ON e.course_id = a.course_id AND e.semester = a.semester AND e.student_id = ?
      LEFT JOIN assignment_submissions s ON s.assignment_id = a.assignment_id AND s.student_id = ?
+     WHERE COALESCE(a.status, 'published') = 'published'
      ORDER BY a.due_date ASC, a.assignment_id ASC",
     'ii',
     [$student_id, $student_id]

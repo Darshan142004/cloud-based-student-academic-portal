@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports & Analytics - Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/admin-style.css">
+</head>
+<body>
+    <div class="admin-container">
+        <aside class="admin-sidebar">
+            <div class="admin-logo">
+                <h2><i class="fas fa-graduation-cap me-2"></i>Admin Panel</h2>
+            </div>
+            <ul class="admin-menu">
+                <li><a href="dashboard.html"><i class="fas fa-home"></i><span>Dashboard</span></a></li>
+                <li><a href="students.html"><i class="fas fa-users"></i><span>Manage Students</span></a></li>
+                <li><a href="faculty.html"><i class="fas fa-chalkboard-teacher"></i><span>Manage Faculty</span></a></li>
+                <li><a href="courses.html"><i class="fas fa-book"></i><span>Manage Courses</span></a></li>
+                <li><a href="roles.html"><i class="fas fa-user-shield"></i><span>Roles &amp; Access</span></a></li>
+                <li><a href="reports.html" class="active"><i class="fas fa-chart-pie"></i><span>Reports &amp; Analytics</span></a></li>
+                <li><a href="../backend/api/logout.php"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a></li>
+            </ul>
+        </aside>
+
+        <main class="admin-main">
+            <div class="admin-header">
+                <div>
+                    <h1>Reports &amp; Academic Analytics</h1>
+                    <p class="text-muted mb-0">System-wide course statistics, attendance summaries, assignments, and faculty workload</p>
+                </div>
+                <span class="badge bg-primary-subtle text-primary px-3 py-2">Read-Only Oversight</span>
+            </div>
+
+            <!-- Summary KPIs -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue"><i class="fas fa-award"></i></div>
+                    <div class="stat-info"><h3 id="repSystemCgpa">0.00</h3><p>System CGPA</p></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green"><i class="fas fa-tasks"></i></div>
+                    <div class="stat-info"><h3 id="repAssignments">0</h3><p>Total Assignments</p></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon orange"><i class="fas fa-file-upload"></i></div>
+                    <div class="stat-info"><h3 id="repSubmissions">0</h3><p>Submissions / Graded</p></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon purple"><i class="fas fa-users-cog"></i></div>
+                    <div class="stat-info"><h3 id="repActiveAccounts">0</h3><p>Active Students / Faculty</p></div>
+                </div>
+            </div>
+
+            <!-- Course-wise Academic Statistics -->
+            <div class="content-card mb-4">
+                <h3><i class="fas fa-book-open me-2 text-primary"></i>Course-wise Academic &amp; Attendance Statistics</h3>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Course</th>
+                                <th>Sem</th>
+                                <th>Instructor</th>
+                                <th>Enrolled</th>
+                                <th>Avg Attendance</th>
+                                <th>Avg Marks (/100)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="courseStatsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Faculty & Student Workload Summary -->
+            <div class="content-card">
+                <h3><i class="fas fa-chalkboard-teacher me-2 text-primary"></i>Faculty Course &amp; Student Statistics</h3>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Employee ID</th>
+                                <th>Faculty Name</th>
+                                <th>Department</th>
+                                <th>Assigned Courses</th>
+                                <th>Total Students</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="facultyStatsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/common.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        async function loadReports() {
+            const res = await EduAdmin.apiFetch('../backend/api/admin/get_analytics.php');
+            if (!res) return;
+            const d = res.data?.data || {};
+            document.getElementById('repSystemCgpa').textContent = Number(d.performance?.system_cgpa || 0).toFixed(2);
+            const as = d.assignment_summary || {};
+            document.getElementById('repAssignments').textContent = as.total_assignments ?? 0;
+            document.getElementById('repSubmissions').textContent = `${as.total_submissions ?? 0} / ${as.graded_submissions ?? 0}`;
+            const ac = d.account_summary || {};
+            document.getElementById('repActiveAccounts').textContent = `${ac.students_active ?? 0} / ${ac.faculty_active ?? 0}`;
+
+            document.getElementById('courseStatsBody').innerHTML = (d.course_stats || []).map((c) => `
+                <tr>
+                    <td><strong>${EduAdmin.esc(c.course_code)}</strong><div class="small text-muted">${EduAdmin.esc(c.course_name)}</div></td>
+                    <td><span class="badge bg-light text-dark border">Sem ${EduAdmin.esc(c.semester)}</span></td>
+                    <td>${EduAdmin.esc(c.faculty_name)}</td>
+                    <td>${EduAdmin.esc(c.enrolled_students)}</td>
+                    <td><span class="badge ${Number(c.avg_attendance) >= 85 ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis'}">${EduAdmin.esc(c.avg_attendance)}%</span></td>
+                    <td><strong>${Number(c.avg_marks) > 0 ? EduAdmin.esc(c.avg_marks) : 'N/A'}</strong></td>
+                </tr>
+            `).join('');
+
+            document.getElementById('facultyStatsBody').innerHTML = (d.faculty_summary || []).map((f) => `
+                <tr>
+                    <td><strong>${EduAdmin.esc(f.employee_id)}</strong></td>
+                    <td>${EduAdmin.esc(f.full_name)}</td>
+                    <td>${EduAdmin.esc(f.department || 'N/A')}</td>
+                    <td>${EduAdmin.esc(f.assigned_courses)}</td>
+                    <td>${EduAdmin.esc(f.total_students)}</td>
+                    <td><span class="badge ${f.status === 'active' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}">${EduAdmin.esc(f.status)}</span></td>
+                </tr>
+            `).join('');
+        }
+        window.addEventListener('DOMContentLoaded', loadReports);
+    })();
+    </script>
+</body>
+</html>

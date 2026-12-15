@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduPulse - Student Portal</title>
+    <title>EduPulse - Academic Portal</title>
 
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -44,18 +44,38 @@
             <!-- Right Side - Login Form -->
             <div class="col-lg-6 right-section d-flex align-items-center justify-content-center">
                 <div class="login-container">
-                    <div class="text-center mb-4">
+                    <div class="text-center mb-3">
                         <h2 class="login-title">Welcome Back!</h2>
-                        <p class="login-subtitle">Sign in to continue to your portal</p>
+                        <p class="login-subtitle mb-0" id="roleLoginSubtitle">Sign in to continue to your Student portal</p>
                     </div>
 
+                    <!-- Three Distinguishable Role Login Buttons -->
+                    <div class="role-switcher mb-3" role="tablist" aria-label="Select Login Portal">
+                        <button type="button" class="role-tab-btn active" data-role="student" aria-selected="true">
+                            <i class="fas fa-user-graduate"></i>
+                            <span>Student Login</span>
+                        </button>
+                        <button type="button" class="role-tab-btn" data-role="faculty" aria-selected="false">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                            <span>Staff Login</span>
+                        </button>
+                        <button type="button" class="role-tab-btn" data-role="admin" aria-selected="false">
+                            <i class="fas fa-user-shield"></i>
+                            <span>Administrator Login</span>
+                        </button>
+                    </div>
+
+                    <div id="loginErrorAlert" class="alert alert-danger py-2 small d-none" role="alert"></div>
+
                     <form id="loginForm">
+                        <input type="hidden" id="loginRole" name="login_role" value="student">
+
                         <div class="mb-3">
-                            <label for="studentId" class="form-label">Student ID / Username</label>
+                            <label for="studentId" class="form-label" id="loginIdLabel">Student ID / Email</label>
                             <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                <span class="input-group-text"><i class="fas fa-user" id="loginIdIcon"></i></span>
                                 <input type="text" class="form-control" id="studentId" name="enrollment_id"
-                                    placeholder="Enter your ID or username" required>
+                                    placeholder="Enter your Student ID (e.g., STU001)" required>
                             </div>
                         </div>
 
@@ -76,22 +96,32 @@
                             <label class="form-check-label" for="rememberMe">Remember me</label>
                         </div>
 
-                        <button type="submit" class="btn btn-primary w-100 login-btn">
-                            Sign In <i class="fas fa-arrow-right ms-2"></i>
+                        <button type="submit" class="btn btn-primary w-100 login-btn" id="loginSubmitBtn">
+                            Sign In as Student <i class="fas fa-arrow-right ms-2"></i>
                         </button>
                     </form>
 
-                    <div class="text-center mt-4">
-                        <a href="#" class="forgot-link">Forgot Password?</a>
-                    </div>
-
                     <div class="divider">
-                        <span>OR</span>
+                        <span>DEMO ACCOUNTS</span>
                     </div>
 
-                    <div class="text-center">
-                        <p class="register-text">Don't have an account? <a href="#" class="register-link">Register
-                                Now</a></p>
+                    <div class="demo-login-box">
+                        <p class="demo-caption text-center mb-2">One-click demonstration access (Demo Accounts)</p>
+                        <div class="demo-btn-grid">
+                            <button type="button" class="btn btn-outline-primary btn-sm demo-login-btn" data-demo-role="student">
+                                <i class="fas fa-user-graduate me-1"></i>Demo Student
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-sm demo-login-btn" data-demo-role="faculty">
+                                <i class="fas fa-chalkboard-teacher me-1"></i>Demo Faculty
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-sm demo-login-btn" data-demo-role="admin">
+                                <i class="fas fa-user-shield me-1"></i>Demo Administrator
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-3">
+                        <span class="register-text">Need account access? Contact your System Administrator.</span>
                     </div>
                 </div>
             </div>
@@ -103,70 +133,6 @@
 
     <!-- Custom JS -->
     <script src="js/script.js"></script>
-
-    <!-- Login Handler -->
-    <script>
-        document.getElementById('loginForm').addEventListener('submit', function (e) {
-            e.preventDefault();
-
-            // Get input values
-            const enrollmentId = document.getElementById('studentId').value;
-            const password = document.getElementById('password').value;
-
-            // Create form data
-            const formData = new FormData();
-            formData.append('enrollment_id', enrollmentId);
-            formData.append('password', password);
-
-            // Show loading state
-            const submitBtn = this.querySelector('button[type="submit"]');
-            const originalText = submitBtn.innerHTML;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
-            submitBtn.disabled = true;
-
-            // Send data to PHP
-            console.log('Attempting login...');
-            console.log('Username:', enrollmentId);
-
-            fetch('./backend/api/login.php', {
-                method: 'POST',
-                body: formData
-            })
-                .then(response => {
-                    console.log('Response status:', response.status);
-                    return response.json();
-                })
-                .then(data => {
-                    console.log('Login response:', data);
-
-                    if (data.success) {
-                        const rememberMe = document.getElementById('rememberMe')?.checked;
-                        if (rememberMe) {
-                            localStorage.setItem('studentId', enrollmentId);
-                        } else {
-                            localStorage.removeItem('studentId');
-                        }
-
-                        // Redirect based on user type
-                        if (data.data.user_type === 'admin') {
-                            window.location.href = 'admin/dashboard.html';
-                        } else {
-                            window.location.href = 'dashboard.html';
-                        }
-                    } else {
-                        alert('❌ ' + data.message);
-                        submitBtn.innerHTML = originalText;
-                        submitBtn.disabled = false;
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('❌ Connection error. Please check console for details.');
-                    submitBtn.innerHTML = originalText;
-                    submitBtn.disabled = false;
-                });
-        });
-    </script>
 </body>
 
 </html>

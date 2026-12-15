@@ -46,6 +46,7 @@ $sql = "SELECT
         LEFT JOIN assignment_submissions s
           ON s.assignment_id = a.assignment_id
          AND s.student_id = ?
+        WHERE COALESCE(a.status, 'published') = 'published'
         ORDER BY a.due_date ASC, a.assignment_id ASC";
 
 $rows = epFetchAll($conn, $sql, 'ii', [$student_id, $student_id]);

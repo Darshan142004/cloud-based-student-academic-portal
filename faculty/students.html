@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Academic Overview - Faculty Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../admin/css/admin-style.css">
+</head>
+<body>
+    <div class="admin-container">
+        <aside class="admin-sidebar">
+            <div class="admin-logo">
+                <h2><i class="fas fa-chalkboard-teacher me-2"></i>Faculty Panel</h2>
+            </div>
+            <ul class="admin-menu">
+                <li><a href="dashboard.html"><i class="fas fa-home"></i><span>Dashboard</span></a></li>
+                <li><a href="courses.html"><i class="fas fa-book-open"></i><span>My Courses</span></a></li>
+                <li><a href="marks.html"><i class="fas fa-marker"></i><span>Marks Entry</span></a></li>
+                <li><a href="attendance.html"><i class="fas fa-calendar-check"></i><span>Attendance</span></a></li>
+                <li><a href="assignments.html"><i class="fas fa-tasks"></i><span>Assignments</span></a></li>
+                <li><a href="activities.html"><i class="fas fa-trophy"></i><span>Activities</span></a></li>
+                <li><a href="students.html" class="active"><i class="fas fa-user-graduate"></i><span>Student Progress</span></a></li>
+                <li><a href="profile.html"><i class="fas fa-user-cog"></i><span>Profile</span></a></li>
+                <li><a href="../backend/api/logout.php"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a></li>
+            </ul>
+        </aside>
+
+        <main class="admin-main">
+            <div class="admin-header">
+                <div>
+                    <h1>Student Academic Overview</h1>
+                    <p class="text-muted mb-0">View marks and attendance progress for students in your assigned courses</p>
+                </div>
+            </div>
+
+            <div class="content-card mb-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <input type="text" id="searchStudent" class="form-control" placeholder="Search student name or enrollment ID...">
+                    </div>
+                    <div class="col-md-6">
+                        <select id="filterCourse" class="form-select"><option value="all">All Assigned Courses</option></select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Course</th>
+                                <th>Attendance</th>
+                                <th>Internal</th>
+                                <th>External</th>
+                                <th>Total</th>
+                                <th>Grade</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsProgressBody">
+                            <tr><td colspan="7" class="text-center py-4 text-muted">Loading academic records...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/common.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        let records = [];
+
+        async function load() {
+            const res = await EduFaculty.apiFetch('../backend/api/faculty/get_students.php');
+            if (!res) return;
+            const d = res.data?.data || {};
+            records = d.records || [];
+            const sel = document.getElementById('filterCourse');
+            (d.courses || []).forEach((c) => {
+                sel.insertAdjacentHTML('beforeend', `<option value="${c.course_id}">${EduFaculty.esc(c.course_code)} — ${EduFaculty.esc(c.course_name)}</option>`);
+            });
+            render();
+        }
+
+        function render() {
+            const q = document.getElementById('searchStudent').value.trim().toLowerCase();
+            const cid = document.getElementById('filterCourse').value;
+            const tbody = document.getElementById('studentsProgressBody');
+
+            const filtered = records.filter((r) => {
+                if (cid !== 'all' && String(r.course_id) !== cid) return false;
+                if (q && !`${r.student_name} ${r.enrollment_id} ${r.course_code}`.toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No matching student records found.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((r) => `
+                <tr>
+                    <td><strong>${EduFaculty.esc(r.student_name)}</strong><div class="small text-muted">${EduFaculty.esc(r.enrollment_id)}</div></td>
+                    <td><strong>${EduFaculty.esc(r.course_code)}</strong><div class="small text-muted">${EduFaculty.esc(r.course_name)}</div></td>
+                    <td>
+                        <span class="badge ${Number(r.attendance_percentage) >= 85 ? 'bg-success-subtle text-success' : Number(r.attendance_percentage) >= 75 ? 'bg-warning-subtle text-warning-emphasis' : 'bg-danger-subtle text-danger'}">
+                            ${EduFaculty.esc(r.attendance_percentage)}%
+                        </span>
+                        <div class="small text-muted">${EduFaculty.esc(r.classes_attended || 0)}/${EduFaculty.esc(r.total_classes || 0)}</div>
+                    </td>
+                    <td>${r.internal_marks !== null ? EduFaculty.esc(r.internal_marks) + '/50' : '-'}</td>
+                    <td>${r.external_marks !== null ? EduFaculty.esc(r.external_marks) + '/50' : '-'}</td>
+                    <td><strong>${r.total_marks !== null ? EduFaculty.esc(r.total_marks) : '-'}</strong></td>
+                    <td><span class="badge bg-primary-subtle text-primary">${EduFaculty.esc(r.grade || 'N/A')}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('searchStudent').addEventListener('input', render);
+        document.getElementById('filterCourse').addEventListener('change', render);
+        window.addEventListener('DOMContentLoaded', load);
+    })();
+    </script>
+</body>
+</html>

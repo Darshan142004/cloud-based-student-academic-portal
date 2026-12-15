@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignments - Faculty Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../admin/css/admin-style.css">
+</head>
+<body>
+    <div class="admin-container">
+        <aside class="admin-sidebar">
+            <div class="admin-logo">
+                <h2><i class="fas fa-chalkboard-teacher me-2"></i>Faculty Panel</h2>
+            </div>
+            <ul class="admin-menu">
+                <li><a href="dashboard.html"><i class="fas fa-home"></i><span>Dashboard</span></a></li>
+                <li><a href="courses.html"><i class="fas fa-book-open"></i><span>My Courses</span></a></li>
+                <li><a href="marks.html"><i class="fas fa-marker"></i><span>Marks Entry</span></a></li>
+                <li><a href="attendance.html"><i class="fas fa-calendar-check"></i><span>Attendance</span></a></li>
+                <li><a href="assignments.html" class="active"><i class="fas fa-tasks"></i><span>Assignments</span></a></li>
+                <li><a href="activities.html"><i class="fas fa-trophy"></i><span>Activities</span></a></li>
+                <li><a href="students.html"><i class="fas fa-user-graduate"></i><span>Student Progress</span></a></li>
+                <li><a href="profile.html"><i class="fas fa-user-cog"></i><span>Profile</span></a></li>
+                <li><a href="../backend/api/logout.php"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a></li>
+            </ul>
+        </aside>
+
+        <main class="admin-main">
+            <div class="admin-header">
+                <div>
+                    <h1>Assignment Management</h1>
+                    <p class="text-muted mb-0">Create, publish, and evaluate assignments for your assigned courses</p>
+                </div>
+                <button class="btn btn-primary" id="openCreateBtn">
+                    <i class="fas fa-plus me-2"></i>Create Assignment
+                </button>
+            </div>
+
+            <div id="assignAlert" class="d-none"></div>
+
+            <div class="content-card mb-4">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-6">
+                        <label for="searchAssign" class="form-label">Search</label>
+                        <input type="text" id="searchAssign" class="form-control" placeholder="Search by title or course...">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="filterCourse" class="form-label">Assigned Course</label>
+                        <select id="filterCourse" class="form-select"><option value="all">All Assigned Courses</option></select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="filterStatus" class="form-label">Status</label>
+                        <select id="filterStatus" class="form-select">
+                            <option value="all">All</option>
+                            <option value="published">Published</option>
+                            <option value="draft">Draft</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Course</th>
+                                <th>Title</th>
+                                <th>Due Date</th>
+                                <th>Max Marks</th>
+                                <th>Status</th>
+                                <th>Submissions</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assignmentsBody">
+                            <tr><td colspan="7" class="text-center py-4 text-muted">Loading assignments...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create / Edit Assignment Modal -->
+    <div class="modal fade" id="assignmentModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="assignmentModalTitle">Create Assignment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="assignmentForm" enctype="multipart/form-data">
+                    <div class="modal-body p-4">
+                        <input type="hidden" id="formAssignmentId">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label for="formCourseId" class="form-label">Course *</label>
+                                <select class="form-select" id="formCourseId" required></select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="formStatus" class="form-label">Publish Status</label>
+                                <select class="form-select" id="formStatus">
+                                    <option value="published">Published</option>
+                                    <option value="draft">Draft</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label for="formTitle" class="form-label">Title *</label>
+                                <input type="text" class="form-control" id="formTitle" maxlength="150" required>
+                            </div>
+                            <div class="col-12">
+                                <label for="formDescription" class="form-label">Description &amp; Instructions</label>
+                                <textarea class="form-control" id="formDescription" rows="3"></textarea>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="formDueDate" class="form-label">Due Date *</label>
+                                <input type="datetime-local" class="form-control" id="formDueDate" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="formMaxMarks" class="form-label">Max Marks *</label>
+                                <input type="number" class="form-control" id="formMaxMarks" min="1" max="1000" step="0.5" value="20" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="formPriority" class="form-label">Priority</label>
+                                <select class="form-select" id="formPriority">
+                                    <option value="low">Low</option>
+                                    <option value="medium" selected>Medium</option>
+                                    <option value="high">High</option>
+                                    <option value="urgent">Urgent</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label for="formAttachment" class="form-label">Brief / Rubric Attachment (optional, max 5MB)</label>
+                                <input type="file" class="form-control" id="formAttachment" accept=".pdf,.doc,.docx,.txt,.zip,.png,.jpg,.jpeg">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Save Assignment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Submissions & Evaluation Modal -->
+    <div class="modal fade" id="submissionsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title fw-bold" id="subsTitle">Evaluate Submissions</h5>
+                        <p class="small mb-0 opacity-75" id="subsSubtitle"></p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div id="subsAlert" class="d-none"></div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Status</th>
+                                    <th>Submission / File</th>
+                                    <th>Marks &amp; Feedback</th>
+                                    <th>Save</th>
+                                </tr>
+                            </thead>
+                            <tbody id="subsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/common.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        let allAssignments = [];
+        let allCourses = [];
+        let activeAssignment = null;
+
+        async function loadAssignments() {
+            try {
+                const res = await EduFaculty.apiFetch('../backend/api/faculty/manage_assignments.php');
+                if (!res) return;
+                const d = res.data?.data || {};
+                allAssignments = d.assignments || [];
+                allCourses = d.courses || [];
+                populateCourses();
+                renderTable();
+
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('action') === 'add') {
+                    openCreate();
+                    window.history.replaceState({}, '', 'assignments.html');
+                }
+            } catch (err) {
+                EduFaculty.showAlert('assignAlert', err.message, 'danger');
+            }
+        }
+
+        function populateCourses() {
+            const filterSel = document.getElementById('filterCourse');
+            const formSel = document.getElementById('formCourseId');
+            const prev = filterSel.value;
+            filterSel.innerHTML = '<option value="all">All Assigned Courses</option>';
+            formSel.innerHTML = '';
+            allCourses.forEach((c) => {
+                const label = `${c.course_code} — ${c.course_name} (Sem ${c.semester})`;
+                filterSel.insertAdjacentHTML('beforeend', `<option value="${c.course_id}">${EduFaculty.esc(label)}</option>`);
+                formSel.insertAdjacentHTML('beforeend', `<option value="${c.course_id}">${EduFaculty.esc(label)}</option>`);
+            });
+            if (prev) filterSel.value = prev;
+        }
+
+        function renderTable() {
+            const q = document.getElementById('searchAssign').value.trim().toLowerCase();
+            const cid = document.getElementById('filterCourse').value;
+            const st = document.getElementById('filterStatus').value;
+            const tbody = document.getElementById('assignmentsBody');
+
+            const filtered = allAssignments.filter((a) => {
+                if (cid !== 'all' && String(a.course_id) !== cid) return false;
+                if (st !== 'all' && a.status !== st) return false;
+                if (q && !`${a.title} ${a.course_code} ${a.course_name}`.toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No assignments found for your assigned courses.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((a) => `
+                <tr>
+                    <td><strong>${EduFaculty.esc(a.course_code)}</strong><div class="small text-muted">Sem ${EduFaculty.esc(a.semester)}</div></td>
+                    <td>
+                        <div class="fw-semibold">${EduFaculty.esc(a.title)}</div>
+                        ${a.attachment_path ? `<a class="small" href="../backend/api/download_document.php?type=assignment_brief&assignment_id=${a.assignment_id}" target="_blank" rel="noopener"><i class="fas fa-paperclip me-1"></i>Brief</a>` : ''}
+                    </td>
+                    <td class="small">${EduFaculty.esc(a.due_date)}</td>
+                    <td><strong>${EduFaculty.esc(a.max_marks)}</strong></td>
+                    <td>
+                        <span class="badge ${a.status === 'published' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}">${EduFaculty.esc(a.status)}</span>
+                    </td>
+                    <td class="small">
+                        <span class="badge bg-info-subtle text-info-emphasis">${EduFaculty.esc(a.submitted_count)}/${EduFaculty.esc(a.enrolled_count)} submitted</span>
+                        <div class="text-muted">${EduFaculty.esc(a.graded_count)} graded</div>
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            <button class="btn btn-sm btn-outline-primary" data-act="subs" data-id="${a.assignment_id}"><i class="fas fa-check-double me-1"></i>Evaluate</button>
+                            <button class="btn btn-sm btn-outline-secondary" data-act="edit" data-id="${a.assignment_id}" title="Edit"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-outline-info" data-act="toggle" data-id="${a.assignment_id}" title="Publish/Unpublish"><i class="fas fa-bullhorn"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" data-act="del" data-id="${a.assignment_id}" title="Delete"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openCreate() {
+            if (!allCourses.length) {
+                EduFaculty.showAlert('assignAlert', 'You have no assigned courses to create assignments for.', 'warning');
+                return;
+            }
+            document.getElementById('assignmentModalTitle').textContent = 'Create Assignment';
+            document.getElementById('formAssignmentId').value = '';
+            document.getElementById('formTitle').value = '';
+            document.getElementById('formDescription').value = '';
+            document.getElementById('formMaxMarks').value = '20';
+            document.getElementById('formPriority').value = 'medium';
+            document.getElementById('formStatus').value = 'published';
+            document.getElementById('formAttachment').value = '';
+            const d = new Date(Date.now() + 7 * 86400 * 1000);
+            const pad = (n) => String(n).padStart(2, '0');
+            document.getElementById('formDueDate').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T23:59`;
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('assignmentModal')).show();
+        }
+
+        function openEdit(a) {
+            document.getElementById('assignmentModalTitle').textContent = 'Edit Assignment';
+            document.getElementById('formAssignmentId').value = a.assignment_id;
+            document.getElementById('formCourseId').value = a.course_id;
+            document.getElementById('formTitle').value = a.title;
+            document.getElementById('formDescription').value = a.description || '';
+            document.getElementById('formDueDate').value = (a.due_date || '').replace(' ', 'T').slice(0, 16);
+            document.getElementById('formMaxMarks').value = a.max_marks;
+            document.getElementById('formPriority').value = a.priority || 'medium';
+            document.getElementById('formStatus').value = a.status || 'published';
+            document.getElementById('formAttachment').value = '';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('assignmentModal')).show();
+        }
+
+        async function openSubmissions(assignmentId) {
+            const modalEl = document.getElementById('submissionsModal');
+            document.getElementById('subsAlert').className = 'd-none';
+            const tbody = document.getElementById('subsBody');
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">Loading submissions...</td></tr>';
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+            try {
+                const res = await EduFaculty.apiFetch(`../backend/api/faculty/manage_assignments.php?assignment_id=${encodeURIComponent(assignmentId)}`);
+                if (!res || !res.data.success) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4">${EduFaculty.esc(res?.data?.message || 'Error')}</td></tr>`;
+                    return;
+                }
+                activeAssignment = res.data.data.assignment;
+                const subs = res.data.data.submissions || [];
+                document.getElementById('subsTitle').textContent = `Submissions: ${activeAssignment.title}`;
+                document.getElementById('subsSubtitle').textContent = `${activeAssignment.course_code} — Max Marks: ${activeAssignment.max_marks}`;
+
+                if (!subs.length) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">No enrolled students found.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = subs.map((s) => `
+                    <tr data-student-id="${s.student_id}">
+                        <td><strong>${EduFaculty.esc(s.student_name)}</strong><div class="small text-muted">${EduFaculty.esc(s.enrollment_id)}</div></td>
+                        <td>
+                            <select class="form-select form-select-sm sub-status">
+                                <option value="pending" ${s.status === 'pending' ? 'selected' : ''}>Pending</option>
+                                <option value="in_progress" ${s.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
+                                <option value="submitted" ${s.status === 'submitted' ? 'selected' : ''}>Submitted</option>
+                                <option value="graded" ${s.status === 'graded' ? 'selected' : ''}>Graded</option>
+                            </select>
+                        </td>
+                        <td class="small">
+                            ${s.submission_text ? `<div>${EduFaculty.esc(s.submission_text)}</div>` : '<span class="text-muted">No notes</span>'}
+                            ${s.file_path ? `<div class="mt-1"><a class="btn btn-sm btn-outline-primary py-0 px-2" href="../backend/api/download_document.php?type=assignment&assignment_id=${activeAssignment.assignment_id}&student_id=${s.student_id}" target="_blank" rel="noopener"><i class="fas fa-paperclip me-1"></i>File</a></div>` : ''}
+                        </td>
+                        <td>
+                            <div class="input-group input-group-sm mb-1">
+                                <span class="input-group-text">Marks</span>
+                                <input type="number" class="form-control sub-marks" min="0" max="${EduFaculty.esc(activeAssignment.max_marks)}" step="0.5" value="${s.marks_obtained !== null ? EduFaculty.esc(s.marks_obtained) : ''}">
+                            </div>
+                            <input type="text" class="form-control form-control-sm sub-feedback" value="${EduFaculty.esc(s.feedback || '')}" placeholder="Feedback...">
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-primary eval-save-btn"><i class="fas fa-check me-1"></i>Save</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4">${EduFaculty.esc(err.message)}</td></tr>`;
+            }
+        }
+
+        document.getElementById('openCreateBtn').addEventListener('click', openCreate);
+        document.getElementById('searchAssign').addEventListener('input', renderTable);
+        document.getElementById('filterCourse').addEventListener('change', renderTable);
+        document.getElementById('filterStatus').addEventListener('change', renderTable);
+
+        document.getElementById('assignmentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData();
+            const id = document.getElementById('formAssignmentId').value;
+            fd.append('action', id ? 'update' : 'create');
+            if (id) fd.append('assignment_id', id);
+            fd.append('course_id', document.getElementById('formCourseId').value);
+            fd.append('title', document.getElementById('formTitle').value.trim());
+            fd.append('description', document.getElementById('formDescription').value.trim());
+            fd.append('due_date', document.getElementById('formDueDate').value);
+            fd.append('max_marks', document.getElementById('formMaxMarks').value);
+            fd.append('priority', document.getElementById('formPriority').value);
+            fd.append('status', document.getElementById('formStatus').value);
+            const file = document.getElementById('formAttachment').files[0];
+            if (file) fd.append('attachment', file);
+
+            try {
+                const res = await EduFaculty.apiFetch('../backend/api/faculty/manage_assignments.php', {
+                    method: 'POST',
+                    body: fd,
+                });
+                if (!res) return;
+                if (!res.data.success) {
+                    EduFaculty.showAlert('assignAlert', res.data.message || 'Failed to save assignment.', 'danger');
+                    return;
+                }
+                bootstrap.Modal.getInstance(document.getElementById('assignmentModal')).hide();
+                EduFaculty.showAlert('assignAlert', res.data.message, 'success');
+                loadAssignments();
+            } catch (err) {
+                EduFaculty.showAlert('assignAlert', err.message, 'danger');
+            }
+        });
+
+        document.getElementById('assignmentsBody').addEventListener('click', async (e) => {
+            const btn = e.target.closest('button[data-act]');
+            if (!btn) return;
+            const id = Number(btn.getAttribute('data-id'));
+            const item = allAssignments.find((a) => Number(a.assignment_id) === id);
+            if (!item) return;
+            const act = btn.getAttribute('data-act');
+
+            if (act === 'subs') return openSubmissions(id);
+            if (act === 'edit') return openEdit(item);
+            if (act === 'toggle') {
+                const nextStatus = item.status === 'published' ? 'draft' : 'published';
+                const res = await EduFaculty.apiFetch('../backend/api/faculty/manage_assignments.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'publish', assignment_id: id, status: nextStatus }),
+                });
+                if (res?.data?.success) {
+                    EduFaculty.showAlert('assignAlert', res.data.message, 'success');
+                    loadAssignments();
+                }
+            }
+            if (act === 'del') {
+                if (!confirm(`Delete "${item.title}"?`)) return;
+                const res = await EduFaculty.apiFetch('../backend/api/faculty/manage_assignments.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'delete', assignment_id: id }),
+                });
+                if (res?.data?.success) {
+                    EduFaculty.showAlert('assignAlert', res.data.message, 'success');
+                    loadAssignments();
+                }
+            }
+        });
+
+        document.getElementById('subsBody').addEventListener('click', async (e) => {
+            const btn = e.target.closest('.eval-save-btn');
+            if (!btn || !activeAssignment) return;
+            const row = btn.closest('tr');
+            const studentId = Number(row.getAttribute('data-student-id'));
+            const status = row.querySelector('.sub-status').value;
+            const marksVal = row.querySelector('.sub-marks').value.trim();
+            const feedback = row.querySelector('.sub-feedback').value.trim();
+
+            try {
+                const res = await EduFaculty.apiFetch('../backend/api/faculty/grade_submission.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        assignment_id: Number(activeAssignment.assignment_id),
+                        student_id: studentId,
+                        status,
+                        marks_obtained: marksVal !== '' ? Number(marksVal) : null,
+                        feedback,
+                    }),
+                });
+                if (!res) return;
+                if (!res.data.success) {
+                    EduFaculty.showAlert('subsAlert', res.data.message || 'Evaluation failed.', 'danger');
+                    return;
+                }
+                EduFaculty.showAlert('subsAlert', res.data.message, 'success');
+                loadAssignments();
+                openSubmissions(activeAssignment.assignment_id);
+            } catch (err) {
+                EduFaculty.showAlert('subsAlert', err.message, 'danger');
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', loadAssignments);
+    })();
+    </script>
+</body>
+</html>

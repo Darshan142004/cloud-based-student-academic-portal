@@ -39,7 +39,8 @@ $sql_check = "SELECT a.assignment_id, a.course_id, a.semester, a.title, a.due_da
               LEFT JOIN assignment_submissions s
                 ON s.assignment_id = a.assignment_id
                AND s.student_id = ?
-              WHERE a.assignment_id = ?";
+              WHERE a.assignment_id = ?
+                AND COALESCE(a.status, 'published') = 'published'";
 
 $stmt_check = mysqli_prepare($conn, $sql_check);
 mysqli_stmt_bind_param($stmt_check, "iii", $student_id, $student_id, $assignment_id);

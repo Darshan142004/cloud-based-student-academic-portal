@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Faculty - Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/admin-style.css">
+</head>
+<body>
+    <div class="admin-container">
+        <aside class="admin-sidebar">
+            <div class="admin-logo">
+                <h2><i class="fas fa-graduation-cap me-2"></i>Admin Panel</h2>
+            </div>
+            <ul class="admin-menu">
+                <li><a href="dashboard.html"><i class="fas fa-home"></i><span>Dashboard</span></a></li>
+                <li><a href="students.html"><i class="fas fa-users"></i><span>Manage Students</span></a></li>
+                <li><a href="faculty.html" class="active"><i class="fas fa-chalkboard-teacher"></i><span>Manage Faculty</span></a></li>
+                <li><a href="courses.html"><i class="fas fa-book"></i><span>Manage Courses</span></a></li>
+                <li><a href="roles.html"><i class="fas fa-user-shield"></i><span>Roles &amp; Access</span></a></li>
+                <li><a href="reports.html"><i class="fas fa-chart-pie"></i><span>Reports &amp; Analytics</span></a></li>
+                <li><a href="../backend/api/logout.php"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a></li>
+            </ul>
+        </aside>
+
+        <main class="admin-main">
+            <div class="admin-header">
+                <div>
+                    <h1>Manage Faculty / Staff</h1>
+                    <p class="text-muted mb-0">Create faculty accounts, manage status, and assign courses</p>
+                </div>
+                <button class="btn btn-primary" id="openAddFacultyBtn">
+                    <i class="fas fa-user-plus me-2"></i>Add Faculty Member
+                </button>
+            </div>
+
+            <div id="facultyAlert" class="d-none"></div>
+
+            <div class="content-card mb-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <input type="text" id="searchFaculty" class="form-control" placeholder="Search by employee ID, name, or email...">
+                    </div>
+                    <div class="col-md-6">
+                        <select id="filterFacStatus" class="form-select">
+                            <option value="">All Statuses</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Employee ID</th>
+                                <th>Faculty Member</th>
+                                <th>Department &amp; Role</th>
+                                <th>Assigned Courses</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="facultyTableBody">
+                            <tr><td colspan="6" class="text-center py-4 text-muted">Loading faculty...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add / Edit Faculty Modal -->
+    <div class="modal fade" id="facultyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="facModalTitle">Add Faculty Member</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="facultyForm">
+                    <div class="modal-body p-4">
+                        <input type="hidden" id="facId">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Employee ID *</label>
+                                <input type="text" class="form-control" id="facEmpId" placeholder="e.g., FAC006" required>
+                            </div>
+                            <div class="col-md-6" id="facPasswordGroup">
+                                <label class="form-label">Initial Password *</label>
+                                <input type="password" class="form-control" id="facPassword" minlength="6" placeholder="Min 6 characters">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Full Name *</label>
+                                <input type="text" class="form-control" id="facName" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email *</label>
+                                <input type="email" class="form-control" id="facEmail" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Phone</label>
+                                <input type="text" class="form-control" id="facPhone">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Department</label>
+                                <input type="text" class="form-control" id="facDept" value="Computer Science & Engineering">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Designation</label>
+                                <input type="text" class="form-control" id="facDesignation" value="Assistant Professor">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Faculty</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assign Courses Modal -->
+    <div class="modal fade" id="assignCoursesModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="assignModalTitle">Assign Courses</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <input type="hidden" id="assignFacId">
+                    <p class="text-muted small mb-3">Select courses to assign to this faculty member:</p>
+                    <div id="assignCoursesList" class="row g-2"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveCourseAssignmentsBtn">Save Assignments</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/common.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        let allFaculty = [];
+        let allCourses = [];
+
+        async function load() {
+            const res = await EduAdmin.apiFetch('../backend/api/admin/manage_faculty.php');
+            if (!res) return;
+            allFaculty = res.data?.data?.faculty || [];
+            allCourses = res.data?.data?.courses || [];
+            render();
+
+            if (new URLSearchParams(window.location.search).get('action') === 'add') {
+                openCreate();
+                window.history.replaceState({}, '', 'faculty.html');
+            }
+        }
+
+        function render() {
+            const q = document.getElementById('searchFaculty').value.trim().toLowerCase();
+            const st = document.getElementById('filterFacStatus').value;
+            const tbody = document.getElementById('facultyTableBody');
+
+            const filtered = allFaculty.filter((f) => {
+                if (st && f.status !== st) return false;
+                if (q && !`${f.employee_id} ${f.full_name} ${f.email}`.toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">No faculty members found.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((f) => {
+                const badges = (f.assigned_courses || []).length
+                    ? f.assigned_courses.map((c) => `<span class="badge bg-primary-subtle text-primary me-1 mb-1">${EduAdmin.esc(c.course_code)}</span>`).join('')
+                    : '<span class="text-muted small">Unassigned</span>';
+                const nextStatus = f.status === 'active' ? 'inactive' : 'active';
+                return `
+                    <tr>
+                        <td><strong>${EduAdmin.esc(f.employee_id)}</strong></td>
+                        <td>
+                            <div class="fw-semibold">${EduAdmin.esc(f.full_name)}</div>
+                            <div class="small text-muted">${EduAdmin.esc(f.email)} · ${EduAdmin.esc(f.phone || 'N/A')}</div>
+                        </td>
+                        <td>
+                            <div>${EduAdmin.esc(f.designation || 'Faculty')}</div>
+                            <div class="small text-muted">${EduAdmin.esc(f.department || '')}</div>
+                        </td>
+                        <td>${badges}</td>
+                        <td><span class="badge ${f.status === 'active' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}">${EduAdmin.esc(f.status)}</span></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-sm btn-outline-primary" data-act="assign" data-id="${f.faculty_id}" title="Assign Courses"><i class="fas fa-book"></i></button>
+                                <button class="btn btn-sm btn-primary" data-act="edit" data-id="${f.faculty_id}" title="Edit"><i class="fas fa-edit"></i></button>
+                                <button class="btn btn-sm ${f.status === 'active' ? 'btn-warning' : 'btn-success'}" data-act="toggle" data-status="${nextStatus}" data-id="${f.faculty_id}" title="${f.status === 'active' ? 'Deactivate' : 'Activate'}">
+                                    <i class="fas ${f.status === 'active' ? 'fa-user-slash' : 'fa-user-check'}"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openCreate() {
+            document.getElementById('facModalTitle').textContent = 'Add Faculty Member';
+            document.getElementById('facId').value = '';
+            document.getElementById('facultyForm').reset();
+            document.getElementById('facEmpId').disabled = false;
+            document.getElementById('facPasswordGroup').classList.remove('d-none');
+            document.getElementById('facPassword').required = true;
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('facultyModal')).show();
+        }
+
+        function openEdit(f) {
+            document.getElementById('facModalTitle').textContent = `Edit Faculty: ${f.employee_id}`;
+            document.getElementById('facId').value = f.faculty_id;
+            document.getElementById('facEmpId').value = f.employee_id;
+            document.getElementById('facEmpId').disabled = true;
+            document.getElementById('facPasswordGroup').classList.add('d-none');
+            document.getElementById('facPassword').required = false;
+            document.getElementById('facName').value = f.full_name;
+            document.getElementById('facEmail').value = f.email;
+            document.getElementById('facPhone').value = f.phone || '';
+            document.getElementById('facDept').value = f.department || '';
+            document.getElementById('facDesignation').value = f.designation || '';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('facultyModal')).show();
+        }
+
+        function openAssign(f) {
+            document.getElementById('assignFacId').value = f.faculty_id;
+            document.getElementById('assignModalTitle').textContent = `Assign Courses — ${f.full_name}`;
+            const assignedSet = new Set((f.assigned_course_ids || []).map(Number));
+            const list = document.getElementById('assignCoursesList');
+            list.innerHTML = allCourses.map((c) => `
+                <div class="col-md-6">
+                    <label class="d-flex align-items-center gap-2 p-2 border rounded-3 bg-light">
+                        <input class="form-check-input m-0 assign-course-cb" type="checkbox" value="${c.course_id}" ${assignedSet.has(Number(c.course_id)) ? 'checked' : ''}>
+                        <span><strong>${EduAdmin.esc(c.course_code)}</strong> — ${EduAdmin.esc(c.course_name)} <small class="text-muted">(Sem ${EduAdmin.esc(c.semester)})</small></span>
+                    </label>
+                </div>
+            `).join('');
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('assignCoursesModal')).show();
+        }
+
+        document.getElementById('openAddFacultyBtn').addEventListener('click', openCreate);
+        document.getElementById('searchFaculty').addEventListener('input', render);
+        document.getElementById('filterFacStatus').addEventListener('change', render);
+
+        document.getElementById('facultyTableBody').addEventListener('click', async (e) => {
+            const btn = e.target.closest('button[data-act]');
+            if (!btn) return;
+            const id = Number(btn.getAttribute('data-id'));
+            const f = allFaculty.find((x) => Number(x.faculty_id) === id);
+            if (!f) return;
+            const act = btn.getAttribute('data-act');
+            if (act === 'edit') return openEdit(f);
+            if (act === 'assign') return openAssign(f);
+            if (act === 'toggle') {
+                const res = await EduAdmin.apiFetch('../backend/api/admin/manage_faculty.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'toggle_status', faculty_id: id, status: btn.getAttribute('data-status') }),
+                });
+                if (res?.data?.success) {
+                    EduAdmin.showAlert('facultyAlert', res.data.message, 'success');
+                    load();
+                } else {
+                    EduAdmin.showAlert('facultyAlert', res?.data?.message || 'Status update failed.', 'danger');
+                }
+            }
+        });
+
+        document.getElementById('facultyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('facId').value;
+            const payload = {
+                action: id ? 'update' : 'create',
+                faculty_id: id ? Number(id) : undefined,
+                employee_id: document.getElementById('facEmpId').value.trim(),
+                password: document.getElementById('facPassword').value,
+                full_name: document.getElementById('facName').value.trim(),
+                email: document.getElementById('facEmail').value.trim(),
+                phone: document.getElementById('facPhone').value.trim(),
+                department: document.getElementById('facDept').value.trim(),
+                designation: document.getElementById('facDesignation').value.trim(),
+            };
+            const res = await EduAdmin.apiFetch('../backend/api/admin/manage_faculty.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            if (res?.data?.success) {
+                bootstrap.Modal.getInstance(document.getElementById('facultyModal')).hide();
+                EduAdmin.showAlert('facultyAlert', res.data.message, 'success');
+                load();
+            } else {
+                EduAdmin.showAlert('facultyAlert', res?.data?.message || 'Failed to save faculty.', 'danger');
+            }
+        });
+
+        document.getElementById('saveCourseAssignmentsBtn').addEventListener('click', async () => {
+            const facultyId = Number(document.getElementById('assignFacId').value);
+            const courseIds = Array.from(document.querySelectorAll('.assign-course-cb:checked')).map((cb) => Number(cb.value));
+            const res = await EduAdmin.apiFetch('../backend/api/admin/manage_faculty.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'assign_courses', faculty_id: facultyId, course_ids: courseIds }),
+            });
+            if (res?.data?.success) {
+                bootstrap.Modal.getInstance(document.getElementById('assignCoursesModal')).hide();
+                EduAdmin.showAlert('facultyAlert', res.data.message, 'success');
+                load();
+            } else {
+                EduAdmin.showAlert('facultyAlert', res?.data?.message || 'Failed to assign courses.', 'danger');
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', load);
+    })();
+    </script>
+</body>
+</html>

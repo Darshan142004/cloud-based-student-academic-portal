@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Profile - Faculty Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../admin/css/admin-style.css">
+</head>
+<body>
+    <div class="admin-container">
+        <aside class="admin-sidebar">
+            <div class="admin-logo">
+                <h2><i class="fas fa-chalkboard-teacher me-2"></i>Faculty Panel</h2>
+            </div>
+            <ul class="admin-menu">
+                <li><a href="dashboard.html"><i class="fas fa-home"></i><span>Dashboard</span></a></li>
+                <li><a href="courses.html"><i class="fas fa-book-open"></i><span>My Courses</span></a></li>
+                <li><a href="marks.html"><i class="fas fa-marker"></i><span>Marks Entry</span></a></li>
+                <li><a href="attendance.html"><i class="fas fa-calendar-check"></i><span>Attendance</span></a></li>
+                <li><a href="assignments.html"><i class="fas fa-tasks"></i><span>Assignments</span></a></li>
+                <li><a href="activities.html"><i class="fas fa-trophy"></i><span>Activities</span></a></li>
+                <li><a href="students.html"><i class="fas fa-user-graduate"></i><span>Student Progress</span></a></li>
+                <li><a href="profile.html" class="active"><i class="fas fa-user-cog"></i><span>Profile</span></a></li>
+                <li><a href="../backend/api/logout.php"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a></li>
+            </ul>
+        </aside>
+
+        <main class="admin-main">
+            <div class="admin-header">
+                <div>
+                    <h1>Faculty Profile</h1>
+                    <p class="text-muted mb-0">Manage your profile information, password, and view assigned courses</p>
+                </div>
+            </div>
+
+            <div id="profileAlert" class="d-none"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="content-card h-100 mb-0">
+                        <h3><i class="fas fa-id-badge me-2 text-primary"></i>Profile Information</h3>
+                        <form id="profileForm" class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Employee ID</label>
+                                <input type="text" class="form-control" id="profEmpId" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" id="profEmail" disabled>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Full Name *</label>
+                                <input type="text" class="form-control" id="profName" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Phone</label>
+                                <input type="text" class="form-control" id="profPhone">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Designation</label>
+                                <input type="text" class="form-control" id="profDesignation">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Department</label>
+                                <input type="text" class="form-control" id="profDepartment">
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Update Profile</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="content-card mb-4">
+                        <h3><i class="fas fa-key me-2 text-primary"></i>Change Password</h3>
+                        <form id="passwordForm" class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label">Current Password *</label>
+                                <input type="password" class="form-control" id="curPass" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">New Password *</label>
+                                <input type="password" class="form-control" id="newPass" minlength="6" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Confirm Password *</label>
+                                <input type="password" class="form-control" id="confPass" minlength="6" required>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary"><i class="fas fa-lock me-1"></i>Change Password</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="content-card mb-0">
+                        <h3><i class="fas fa-book me-2 text-primary"></i>Assigned Courses</h3>
+                        <ul class="list-group list-group-flush" id="assignedCoursesList">
+                            <li class="list-group-item text-muted">Loading...</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/common.js"></script>
+    <script>
+    (function () {
+        'use strict';
+
+        async function loadProfile() {
+            const res = await EduFaculty.apiFetch('../backend/api/faculty/profile.php');
+            if (!res) return;
+            const d = res.data?.data;
+            if (!d) return;
+            const f = d.faculty;
+            document.getElementById('profEmpId').value = f.employee_id;
+            document.getElementById('profEmail').value = f.email;
+            document.getElementById('profName').value = f.full_name;
+            document.getElementById('profPhone').value = f.phone || '';
+            document.getElementById('profDesignation').value = f.designation || '';
+            document.getElementById('profDepartment').value = f.department || '';
+
+            const list = document.getElementById('assignedCoursesList');
+            const courses = d.courses || [];
+            list.innerHTML = courses.length
+                ? courses.map((c) => `<li class="list-group-item d-flex justify-content-between align-items-center px-0"><span><strong>${EduFaculty.esc(c.course_code)}</strong> — ${EduFaculty.esc(c.course_name)}</span><span class="badge bg-primary-subtle text-primary">Sem ${EduFaculty.esc(c.semester)}</span></li>`).join('')
+                : '<li class="list-group-item text-muted px-0">No courses assigned yet.</li>';
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const res = await EduFaculty.apiFetch('../backend/api/faculty/profile.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'update_profile',
+                    full_name: document.getElementById('profName').value.trim(),
+                    phone: document.getElementById('profPhone').value.trim(),
+                    designation: document.getElementById('profDesignation').value.trim(),
+                    department: document.getElementById('profDepartment').value.trim(),
+                }),
+            });
+            if (res?.data?.success) {
+                EduFaculty.showAlert('profileAlert', res.data.message, 'success');
+                loadProfile();
+            } else {
+                EduFaculty.showAlert('profileAlert', res?.data?.message || 'Update failed.', 'danger');
+            }
+        });
+
+        document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const res = await EduFaculty.apiFetch('../backend/api/faculty/profile.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'change_password',
+                    current_password: document.getElementById('curPass').value,
+                    new_password: document.getElementById('newPass').value,
+                    confirm_password: document.getElementById('confPass').value,
+                }),
+            });
+            if (res?.data?.success) {
+                EduFaculty.showAlert('profileAlert', res.data.message, 'success');
+                document.getElementById('passwordForm').reset();
+            } else {
+                EduFaculty.showAlert('profileAlert', res?.data?.message || 'Password change failed.', 'danger');
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', loadProfile);
+    })();
+    </script>
+</body>
+</html>

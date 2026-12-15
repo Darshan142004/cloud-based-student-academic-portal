@@ -4,68 +4,35 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - EduPulse</title>
-    
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-    <!-- Custom CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="css/admin-style.css">
 </head>
 <body>
     <div class="admin-container">
-        <!-- Sidebar -->
         <aside class="admin-sidebar">
             <div class="admin-logo">
                 <h2><i class="fas fa-graduation-cap me-2"></i>Admin Panel</h2>
             </div>
-            
+
             <ul class="admin-menu">
-                <li>
-                    <a href="dashboard.html" class="active">
-                        <i class="fas fa-home"></i>
-                        <span>Dashboard</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="students.html">
-                        <i class="fas fa-users"></i>
-                        <span>Manage Students</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="assignments.html">
-                        <i class="fas fa-tasks"></i>
-                        <span>Manage Assignments</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="activities.html">
-                        <i class="fas fa-trophy"></i>
-                        <span>Manage Activities</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="../backend/api/logout.php">
-                        <i class="fas fa-sign-out-alt"></i>
-                        <span>Logout</span>
-                    </a>
-                </li>
+                <li><a href="dashboard.html" class="active"><i class="fas fa-home"></i><span>Dashboard</span></a></li>
+                <li><a href="students.html"><i class="fas fa-users"></i><span>Manage Students</span></a></li>
+                <li><a href="faculty.html"><i class="fas fa-chalkboard-teacher"></i><span>Manage Faculty</span></a></li>
+                <li><a href="courses.html"><i class="fas fa-book"></i><span>Manage Courses</span></a></li>
+                <li><a href="roles.html"><i class="fas fa-user-shield"></i><span>Roles &amp; Access</span></a></li>
+                <li><a href="reports.html"><i class="fas fa-chart-pie"></i><span>Reports &amp; Analytics</span></a></li>
+                <li><a href="../backend/api/logout.php"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a></li>
             </ul>
         </aside>
 
-        <!-- Main Content -->
         <main class="admin-main">
-            <!-- Header -->
             <div class="admin-header">
                 <div>
-                    <h1>Dashboard</h1>
-                    <p class="text-muted mb-0">Welcome back, Admin!</p>
+                    <h1>System Administration</h1>
+                    <p class="text-muted mb-0">Welcome back, Admin! Monitor system-wide students, faculty, courses, and analytics.</p>
                 </div>
                 <div class="admin-user">
                     <div>
@@ -76,12 +43,10 @@
                 </div>
             </div>
 
-            <!-- Stats Cards -->
+            <!-- System Overview Stats -->
             <div class="stats-grid">
                 <div class="stat-card">
-                    <div class="stat-icon blue">
-                        <i class="fas fa-users"></i>
-                    </div>
+                    <div class="stat-icon blue"><i class="fas fa-users"></i></div>
                     <div class="stat-info">
                         <h3 id="totalStudents">0</h3>
                         <p>Total Students</p>
@@ -89,19 +54,15 @@
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-icon green">
-                        <i class="fas fa-trophy"></i>
-                    </div>
+                    <div class="stat-icon green"><i class="fas fa-chalkboard-teacher"></i></div>
                     <div class="stat-info">
-                        <h3 id="totalActivities">0</h3>
-                        <p>Total Activities</p>
+                        <h3 id="totalFaculty">0</h3>
+                        <p>Total Faculty / Staff</p>
                     </div>
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-icon orange">
-                        <i class="fas fa-book"></i>
-                    </div>
+                    <div class="stat-icon orange"><i class="fas fa-book"></i></div>
                     <div class="stat-info">
                         <h3 id="totalCourses">0</h3>
                         <p>Total Courses</p>
@@ -109,39 +70,39 @@
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-icon purple">
-                        <i class="fas fa-chart-line"></i>
-                    </div>
+                    <div class="stat-icon purple"><i class="fas fa-tasks"></i></div>
                     <div class="stat-info">
-                        <h3 id="avgAttendance">0%</h3>
-                        <p>Avg Attendance</p>
+                        <h3 id="totalAssignments">0</h3>
+                        <p>Total Assignments</p>
                     </div>
                 </div>
             </div>
 
-            <!-- Quick Actions -->
+            <!-- Quick System Actions -->
             <div class="content-card mb-4">
-                <h3><i class="fas fa-bolt me-2"></i>Quick Actions</h3>
+                <h3><i class="fas fa-bolt me-2"></i>System Actions</h3>
                 <div class="d-flex flex-wrap gap-3">
                     <button class="btn btn-primary" onclick="window.location.href='students.html?action=add'">
-                        <i class="fas fa-user-plus me-2"></i>Add New Student
+                        <i class="fas fa-user-plus me-2"></i>Add Student
                     </button>
-                    <button class="btn btn-primary" onclick="window.location.href='assignments.html?action=add'">
-                        <i class="fas fa-tasks me-2"></i>Create Assignment
+                    <button class="btn btn-primary" onclick="window.location.href='faculty.html?action=add'">
+                        <i class="fas fa-user-tie me-2"></i>Add Faculty
                     </button>
-                    <button class="btn btn-primary" onclick="window.location.href='activities.html?action=add'">
-                        <i class="fas fa-plus me-2"></i>Add Activity
+                    <button class="btn btn-primary" onclick="window.location.href='courses.html?action=add'">
+                        <i class="fas fa-book-medical me-2"></i>Create Course
+                    </button>
+                    <button class="btn btn-secondary" onclick="window.location.href='reports.html'">
+                        <i class="fas fa-chart-line me-2"></i>View Reports
                     </button>
                 </div>
             </div>
 
             <!-- Academic Analytics Section -->
             <div class="content-card mb-4 analytics-section">
-                <!-- Section Header -->
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4 pb-3 border-bottom">
                     <div>
-                        <h3 class="mb-1"><i class="fas fa-chart-pie me-2 text-primary"></i>Academic Analytics</h3>
-                        <p class="text-muted small mb-0">System-wide academic performance & student attendance analytics</p>
+                        <h3 class="mb-1"><i class="fas fa-chart-pie me-2 text-primary"></i>System Academic Statistics</h3>
+                        <p class="text-muted small mb-0">Overall attendance (<strong id="avgAttendance">0%</strong>) and academic performance overview</p>
                     </div>
                     <div class="cgpa-pill d-flex align-items-center px-3 py-2 rounded-3 text-white shadow-sm">
                         <i class="fas fa-award me-2 fs-5"></i>
@@ -152,26 +113,20 @@
                     </div>
                 </div>
 
-                <!-- Attendance Risk Summary -->
                 <div class="risk-summary-container mb-4 p-3 rounded-3 border">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
                         <div class="fw-bold text-dark d-flex align-items-center">
                             <i class="fas fa-shield-halved text-primary me-2 fs-5"></i>
                             <span>Attendance Risk Summary</span>
                         </div>
-                        <span class="badge bg-light text-secondary border">Real-time Student Metrics</span>
+                        <span class="badge bg-light text-secondary border">Read-only System Metrics</span>
                     </div>
                     <div class="row g-3">
                         <div class="col-12 col-md-4">
                             <div class="risk-item risk-safe p-3 rounded-3 d-flex justify-content-between align-items-center border-start border-4 border-success bg-white shadow-sm">
                                 <div class="d-flex align-items-center gap-2">
-                                    <div class="risk-icon-wrapper rounded-circle bg-success text-white d-flex align-items-center justify-content-center">
-                                        <i class="fas fa-check small"></i>
-                                    </div>
-                                    <div>
-                                        <div class="fw-bold text-dark">Safe</div>
-                                        <div class="text-muted small">&ge; 85% Attendance</div>
-                                    </div>
+                                    <div class="risk-icon-wrapper rounded-circle bg-success text-white d-flex align-items-center justify-content-center"><i class="fas fa-check small"></i></div>
+                                    <div><div class="fw-bold text-dark">Safe</div><div class="text-muted small">&ge; 85% Attendance</div></div>
                                 </div>
                                 <div class="risk-count text-success fw-bold fs-4" id="riskSafeCount">0 <span class="fs-6 fw-normal text-muted">students</span></div>
                             </div>
@@ -179,13 +134,8 @@
                         <div class="col-12 col-md-4">
                             <div class="risk-item risk-warning p-3 rounded-3 d-flex justify-content-between align-items-center border-start border-4 border-warning bg-white shadow-sm">
                                 <div class="d-flex align-items-center gap-2">
-                                    <div class="risk-icon-wrapper rounded-circle bg-warning text-white d-flex align-items-center justify-content-center">
-                                        <i class="fas fa-exclamation small"></i>
-                                    </div>
-                                    <div>
-                                        <div class="fw-bold text-dark">Warning</div>
-                                        <div class="text-muted small">75% - 84.99%</div>
-                                    </div>
+                                    <div class="risk-icon-wrapper rounded-circle bg-warning text-white d-flex align-items-center justify-content-center"><i class="fas fa-exclamation small"></i></div>
+                                    <div><div class="fw-bold text-dark">Warning</div><div class="text-muted small">75% - 84.99%</div></div>
                                 </div>
                                 <div class="risk-count text-warning-emphasis fw-bold fs-4" id="riskWarningCount">0 <span class="fs-6 fw-normal text-muted">students</span></div>
                             </div>
@@ -193,13 +143,8 @@
                         <div class="col-12 col-md-4">
                             <div class="risk-item risk-critical p-3 rounded-3 d-flex justify-content-between align-items-center border-start border-4 border-danger bg-white shadow-sm">
                                 <div class="d-flex align-items-center gap-2">
-                                    <div class="risk-icon-wrapper rounded-circle bg-danger text-white d-flex align-items-center justify-content-center">
-                                        <i class="fas fa-triangle-exclamation small"></i>
-                                    </div>
-                                    <div>
-                                        <div class="fw-bold text-dark">Critical</div>
-                                        <div class="text-muted small">&lt; 75% Attendance</div>
-                                    </div>
+                                    <div class="risk-icon-wrapper rounded-circle bg-danger text-white d-flex align-items-center justify-content-center"><i class="fas fa-triangle-exclamation small"></i></div>
+                                    <div><div class="fw-bold text-dark">Critical</div><div class="text-muted small">&lt; 75% Attendance</div></div>
                                 </div>
                                 <div class="risk-count text-danger fw-bold fs-4" id="riskCriticalCount">0 <span class="fs-6 fw-normal text-muted">students</span></div>
                             </div>
@@ -207,15 +152,11 @@
                     </div>
                 </div>
 
-                <!-- 4 Chart Cards Grid -->
                 <div class="row g-4">
-                    <!-- Attendance Distribution -->
                     <div class="col-12 col-md-6 col-xl-3">
                         <div class="analytics-chart-card p-3 border rounded-3 bg-white shadow-sm h-100 d-flex flex-column">
                             <div class="chart-card-header d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-                                <span class="chart-icon-bg bg-primary-subtle text-primary rounded-2 p-2">
-                                    <i class="fas fa-user-check"></i>
-                                </span>
+                                <span class="chart-icon-bg bg-primary-subtle text-primary rounded-2 p-2"><i class="fas fa-user-check"></i></span>
                                 <h6 class="fw-bold m-0 text-dark">Attendance Distribution</h6>
                             </div>
                             <div class="chart-body flex-grow-1" style="height: 200px; position: relative;">
@@ -223,14 +164,10 @@
                             </div>
                         </div>
                     </div>
-
-                    <!-- Semester Distribution -->
                     <div class="col-12 col-md-6 col-xl-3">
                         <div class="analytics-chart-card p-3 border rounded-3 bg-white shadow-sm h-100 d-flex flex-column">
                             <div class="chart-card-header d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-                                <span class="chart-icon-bg bg-primary-subtle text-primary rounded-2 p-2">
-                                    <i class="fas fa-layer-group"></i>
-                                </span>
+                                <span class="chart-icon-bg bg-primary-subtle text-primary rounded-2 p-2"><i class="fas fa-layer-group"></i></span>
                                 <h6 class="fw-bold m-0 text-dark">Students per Semester</h6>
                             </div>
                             <div class="chart-body flex-grow-1" style="height: 200px; position: relative;">
@@ -238,14 +175,10 @@
                             </div>
                         </div>
                     </div>
-
-                    <!-- Course Attendance -->
                     <div class="col-12 col-md-6 col-xl-3">
                         <div class="analytics-chart-card p-3 border rounded-3 bg-white shadow-sm h-100 d-flex flex-column">
                             <div class="chart-card-header d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-                                <span class="chart-icon-bg bg-primary-subtle text-primary rounded-2 p-2">
-                                    <i class="fas fa-book-open"></i>
-                                </span>
+                                <span class="chart-icon-bg bg-primary-subtle text-primary rounded-2 p-2"><i class="fas fa-book-open"></i></span>
                                 <h6 class="fw-bold m-0 text-dark">Course-wise Attendance</h6>
                             </div>
                             <div class="chart-body flex-grow-1" style="height: 200px; position: relative;">
@@ -253,14 +186,10 @@
                             </div>
                         </div>
                     </div>
-
-                    <!-- Grade Distribution -->
                     <div class="col-12 col-md-6 col-xl-3">
                         <div class="analytics-chart-card p-3 border rounded-3 bg-white shadow-sm h-100 d-flex flex-column">
                             <div class="chart-card-header d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-                                <span class="chart-icon-bg bg-primary-subtle text-primary rounded-2 p-2">
-                                    <i class="fas fa-medal"></i>
-                                </span>
+                                <span class="chart-icon-bg bg-primary-subtle text-primary rounded-2 p-2"><i class="fas fa-medal"></i></span>
                                 <h6 class="fw-bold m-0 text-dark">Grade Distribution</h6>
                             </div>
                             <div class="chart-body flex-grow-1" style="height: 200px; position: relative;">
@@ -283,12 +212,11 @@
                                 <th>Email</th>
                                 <th>Semester</th>
                                 <th>Program</th>
+                                <th>Status</th>
                             </tr>
                         </thead>
                         <tbody id="recentStudents">
-                            <tr>
-                                <td colspan="5" class="text-center">Loading...</td>
-                            </tr>
+                            <tr><td colspan="6" class="text-center">Loading...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -296,10 +224,8 @@
         </main>
     </div>
 
-    <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    
-    <!-- Admin Dashboard JS -->
+    <script src="js/common.js"></script>
     <script src="js/dashboard.js"></script>
 </body>
 </html>

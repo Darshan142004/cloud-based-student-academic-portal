@@ -4,79 +4,160 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: POST');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    sendResponse(false, 'Invalid request method');
+    mysqli_close($conn);
+    sendResponse(false, 'Invalid request method', null, 405);
 }
 
-$username = sanitize($_POST['enrollment_id'] ?? '');
-$password = $_POST['password'] ?? '';
+$username = epCleanText($_POST['enrollment_id'] ?? ($_POST['username'] ?? ''));
+$password = (string) ($_POST['password'] ?? '');
+$loginRole = strtolower(trim((string) ($_POST['login_role'] ?? '')));
 
-if (empty($username) || empty($password)) {
-    sendResponse(false, 'Please enter username and password');
+if ($username === '' || $password === '') {
+    mysqli_close($conn);
+    sendResponse(false, 'Please enter your ID / username and password.', null, 400);
 }
 
-// First check if admin
-$sql_admin = "SELECT admin_id, username, password, full_name, email FROM admin WHERE username = ?";
-$stmt_admin = mysqli_prepare($conn, $sql_admin);
-mysqli_stmt_bind_param($stmt_admin, "s", $username);
-mysqli_stmt_execute($stmt_admin);
-$result_admin = mysqli_stmt_get_result($stmt_admin);
+$validRoles = ['student', 'faculty', 'admin'];
+if ($loginRole !== '' && !in_array($loginRole, $validRoles, true)) {
+    mysqli_close($conn);
+    sendResponse(false, 'Invalid login role selected.', null, 400);
+}
 
-if ($admin = mysqli_fetch_assoc($result_admin)) {
-    // Admin found
-    if (password_verify($password, $admin['password'])) {
-        $_SESSION['user_type'] = 'admin';
-        $_SESSION['admin_id'] = $admin['admin_id'];
-        $_SESSION['admin_name'] = $admin['full_name'];
-        $_SESSION['admin_username'] = $admin['username'];
-        $_SESSION['email'] = $admin['email'];
-        
-        sendResponse(true, 'Admin login successful', [
-            'user_type' => 'admin',
-            'name' => $admin['full_name'],
-            'redirect' => 'admin/dashboard.html'
-        ]);
-    } else {
-        sendResponse(false, 'Invalid password');
+/**
+ * Look up an account in each role table and return authenticated record if password matches.
+ */
+function epFindMatchingAccount(mysqli $conn, string $identifier, string $password): ?array {
+    // 1. Check Administrator
+    $admin = epFetchOne(
+        $conn,
+        "SELECT admin_id, username, password, full_name, email, COALESCE(status, 'active') AS status
+         FROM admin
+         WHERE username = ? OR email = ?
+         LIMIT 1",
+        'ss',
+        [$identifier, $identifier]
+    );
+    if ($admin && password_verify($password, $admin['password'])) {
+        return ['role' => 'admin', 'record' => $admin];
     }
-}
 
-// If not admin, check student
-$sql_student = "SELECT student_id, enrollment_id, password, first_name, last_name, email, current_semester, profile_photo 
-        FROM students 
-        WHERE enrollment_id = ?";
-
-$stmt_student = mysqli_prepare($conn, $sql_student);
-mysqli_stmt_bind_param($stmt_student, "s", $username);
-mysqli_stmt_execute($stmt_student);
-$result_student = mysqli_stmt_get_result($stmt_student);
-
-if ($student = mysqli_fetch_assoc($result_student)) {
-    if (password_verify($password, $student['password'])) {
-        $_SESSION['user_type'] = 'student';
-        $_SESSION['student_id'] = $student['student_id'];
-        $_SESSION['enrollment_id'] = $student['enrollment_id'];
-        $_SESSION['student_name'] = $student['first_name'] . ' ' . $student['last_name'];
-        $_SESSION['email'] = $student['email'];
-        $_SESSION['semester'] = $student['current_semester'];
-        $_SESSION['profile_photo'] = $student['profile_photo'];
-        
-        sendResponse(true, 'Student login successful', [
-            'user_type' => 'student',
-            'name' => $_SESSION['student_name'],
-            'redirect' => 'dashboard.html'
-        ]);
-    } else {
-        sendResponse(false, 'Invalid password');
+    // 2. Check Faculty / Staff
+    $faculty = epFetchOne(
+        $conn,
+        "SELECT faculty_id, employee_id, password, full_name, email, department, designation, status
+         FROM faculty
+         WHERE employee_id = ? OR email = ?
+         LIMIT 1",
+        'ss',
+        [$identifier, $identifier]
+    );
+    if ($faculty && password_verify($password, $faculty['password'])) {
+        return ['role' => 'faculty', 'record' => $faculty];
     }
-} else {
-    sendResponse(false, 'User not found');
+
+    // 3. Check Student
+    $student = epFetchOne(
+        $conn,
+        "SELECT student_id, enrollment_id, password, first_name, last_name, email, current_semester, profile_photo, COALESCE(status, 'active') AS status
+         FROM students
+         WHERE enrollment_id = ? OR email = ?
+         LIMIT 1",
+        'ss',
+        [$identifier, $identifier]
+    );
+    if ($student && password_verify($password, $student['password'])) {
+        return ['role' => 'student', 'record' => $student];
+    }
+
+    return null;
 }
 
-mysqli_stmt_close($stmt_admin);
-mysqli_stmt_close($stmt_student);
+$match = epFindMatchingAccount($conn, $username, $password);
+
+if (!$match) {
+    mysqli_close($conn);
+    sendResponse(false, 'Invalid credentials. Please check your ID/username and password.', null, 401);
+}
+
+$actualRole = $match['role'];
+$record = $match['record'];
+
+$roleLabels = [
+    'student' => 'Student Login',
+    'faculty' => 'Staff Login',
+    'admin' => 'Administrator Login',
+];
+
+// Verify selected login option matches the account's actual database role
+if ($loginRole !== '' && $loginRole !== $actualRole) {
+    mysqli_close($conn);
+    sendResponse(
+        false,
+        "Role mismatch: This account is registered for {$roleLabels[$actualRole]}. Please select {$roleLabels[$actualRole]} to sign in.",
+        null,
+        403
+    );
+}
+
+// Verify account is active
+if (($record['status'] ?? 'active') !== 'active') {
+    mysqli_close($conn);
+    sendResponse(false, 'This account is currently deactivated. Please contact the system administrator.', null, 403);
+}
+
+session_regenerate_id(true);
+epClearAuthSession();
+$csrfToken = epGetCsrfToken();
+
+if ($actualRole === 'admin') {
+    $_SESSION['user_type'] = 'admin';
+    $_SESSION['admin_id'] = (int) $record['admin_id'];
+    $_SESSION['admin_name'] = $record['full_name'];
+    $_SESSION['admin_username'] = $record['username'];
+    $_SESSION['email'] = $record['email'];
+
+    mysqli_close($conn);
+    sendResponse(true, 'Administrator login successful', [
+        'user_type' => 'admin',
+        'name' => $record['full_name'],
+        'redirect' => 'admin/dashboard.html',
+        'csrf_token' => $csrfToken,
+    ]);
+}
+
+if ($actualRole === 'faculty') {
+    $_SESSION['user_type'] = 'faculty';
+    $_SESSION['faculty_id'] = (int) $record['faculty_id'];
+    $_SESSION['employee_id'] = $record['employee_id'];
+    $_SESSION['faculty_name'] = $record['full_name'];
+    $_SESSION['email'] = $record['email'];
+    $_SESSION['faculty_department'] = $record['department'];
+    $_SESSION['faculty_designation'] = $record['designation'];
+
+    mysqli_close($conn);
+    sendResponse(true, 'Faculty/Staff login successful', [
+        'user_type' => 'faculty',
+        'name' => $record['full_name'],
+        'redirect' => 'faculty/dashboard.html',
+        'csrf_token' => $csrfToken,
+    ]);
+}
+
+$_SESSION['user_type'] = 'student';
+$_SESSION['student_id'] = (int) $record['student_id'];
+$_SESSION['enrollment_id'] = $record['enrollment_id'];
+$_SESSION['student_name'] = trim($record['first_name'] . ' ' . $record['last_name']);
+$_SESSION['email'] = $record['email'];
+$_SESSION['semester'] = (int) $record['current_semester'];
+$_SESSION['profile_photo'] = $record['profile_photo'];
+
 mysqli_close($conn);
+sendResponse(true, 'Student login successful', [
+    'user_type' => 'student',
+    'name' => $_SESSION['student_name'],
+    'redirect' => 'dashboard.html',
+    'csrf_token' => $csrfToken,
+]);
 ?>
